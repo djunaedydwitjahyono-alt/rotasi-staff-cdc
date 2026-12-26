@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Rotasi Libur Staff (3 Bulan Kerja, 1 Bulan Libur)</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #f1f5f9;
+    color: #0f172a;
+  }
+  .drag-card {
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    user-select: none;
+  }
+  .drag-card:active {
+    cursor: grabbing;
+  }
+  .drag-card.dragging {
+    opacity: 0.45;
+    transform: scale(0.98);
+    box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.2);
+  }
+  .drop-zone {
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .drop-zone.drag-over {
+    background-color: #eff6ff !important;
+    border-color: #2563eb !important;
+    box-shadow: inset 0 0 0 2px #3b82f6;
+  }
+  .stripe-libur {
+    background-image: repeating-linear-gradient(
+      45deg,
+      rgba(148, 163, 184, 0.16),
+      rgba(148, 163, 184, 0.16) 8px,
+      transparent 8px,
+      transparent 14px
+    );
+  }
+  .custom-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+  @media print {
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .print-break-avoid {
+      break-inside: avoid;
+    }
+    .shadow-sm, .shadow-md, .shadow-lg {
+      box-shadow: none !important;
+    }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+<!-- Top Header -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Dashboard Rotasi Libur Staff</h1>
+        <p class="text-xs text-slate-500 truncate">Pola 3 Bulan Kerja • 1 Bulan Libur (Periode 4 Bulan s/d April)</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+        <span>Mulai:</span>
+        <input type="month" id="start-month" value="2027-01" class="bg-transparent text-slate-900 font-semibold focus:outline-none text-xs cursor-pointer">
+      </label>
+
+      <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5" title="Target total orang bertugas per bulan (Staff Lama + Tambahan Baru)">
+        <span>Target/Bln:</span>
+        <input type="number" id="target-per-month" value="50" min="1" max="500" class="w-12 bg-transparent text-amber-900 font-extrabold focus:outline-none text-xs text-center">
+        <span class="text-amber-800 font-semibold">org</span>
+      </label>
+
+      <button id="btn-randomize" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-semibold shadow-sm transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>Acak Merata</span>
+      </button>
+
+      <button id="btn-undo" type="button" disabled class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 text-xs font-semibold transition" title="Batalkan perpindahan terakhir">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v2M3 10l4-4m-4 4l4 4"/>
+        </svg>
+        <span class="hidden sm:inline">Undo</span>
+      </button>
+
+      <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+        </svg>
+        <span>Export CSV</span>
+      </button>
+
+      <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+        </svg>
+        <span class="hidden sm:inline">Cetak</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+  <!-- Print-only Title -->
+  <div class="hidden print:block mb-4">
+    <h1 class="text-xl font-bold">Jadwal Rotasi Libur Staff (3 Bulan Kerja, 1 Bulan Libur)</h1>
+    <p id="print-subtitle" class="text-sm text-slate-600"></p>
+  </div>
+
+  <!-- Summary KPI Cards -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <p class="text-xs font-medium text-slate-500">Total Staff Lama (KHL)</p>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span id="kpi-total" class="text-2xl font-extrabold text-slate-900">0</span>
+        <span class="text-xs text-slate-500">orang</span>
+      </div>
+      <p id="kpi-positions" class="mt-1 text-xs text-slate-500">0 posisi terdaftar</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-blue-600">
+      <p class="text-xs font-medium text-slate-500">Target Bertugas / Bulan</p>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span id="kpi-active-avg" class="text-2xl font-extrabold text-blue-700">50</span>
+        <span class="text-xs text-slate-500">orang pas</span>
+      </div>
+      <p id="kpi-active-sub" class="mt-1 text-xs text-slate-500">Staff lama aktif + tim baru</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-amber-500">
+      <p class="text-xs font-medium text-slate-500">Tambahan Orang Baru / Bulan</p>
+      <div class="mt-1 flex items-baseline gap-2">
+        <span id="kpi-off-range" class="text-2xl font-extrabold text-amber-600">0</span>
+        <span class="text-xs text-slate-500">orang baru</span>
+      </div>
+      <p id="kpi-new-breakdown" class="mt-1 text-xs text-slate-500">Menyesuaikan agar pas 50/bln</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-emerald-500">
+      <p class="text-xs font-medium text-slate-500">Status Keseimbangan Posisi</p>
+      <div class="mt-1 flex items-center gap-1.5">
+        <span id="kpi-balance-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Merata Optimal</span>
+      </div>
+      <p id="kpi-balance-desc" class="mt-1.5 text-xs text-slate-500">Sebaran tiap posisi seimbang</p>
+    </div>
+  </section>
+
+  <!-- Gap-to-50 Helper Banner (shown when total KHL < target, e.g. 47 vs 50) -->
+  <div id="target-gap-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 no-print">
+    <div class="flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      <div id="target-gap-text"></div>
+    </div>
+    <button type="button" id="btn-fill-to-target" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-2xs transition shrink-0">
+      + Genapkan Jadi 50 KHL
+    </button>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 no-print">
+    <div class="inline-flex bg-slate-200/75 p-1 rounded-xl gap-1">
+      <button type="button" data-tab="board" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm">
+        Papan Drag &amp; Drop
+      </button>
+      <button type="button" data-tab="matrix" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+        Matriks 4 Bulan &amp; Rekap Posisi
+      </button>
+      <button type="button" data-tab="employees" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+        Input &amp; Kelola Karyawan (<span id="tab-emp-count">47</span>)
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs text-slate-500">
+      <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-lg font-medium">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+        </svg>
+        Seret kartu nama ke kolom bulan lain untuk pindah jadwal
+      </span>
+    </div>
+  </div>
+
+  <!-- TAB 1: DRAG & DROP BOARD -->
+  <section id="view-board" class="space-y-4">
+
+    <!-- Quick Add & Filter Bar -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Quick Add Form -->
+        <form id="quick-add-form" class="flex flex-wrap items-center gap-2 flex-1">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide mr-1">Tambah Cepat:</span>
+          <input type="text" id="quick-name" placeholder="Nama karyawan..." required class="flex-1 min-w-[160px] px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+          <input type="text" id="quick-pos" list="position-datalist" placeholder="Posisi (mis. Checker)" required class="w-44 px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+          <datalist id="position-datalist"></datalist>
+          <select id="quick-batch" class="px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="auto">Auto (Paling Seimbang)</option>
+            <option value="0">Batch 1 (Libur Bln 1)</option>
+            <option value="1">Batch 2 (Libur Bln 2)</option>
+            <option value="2">Batch 3 (Libur Bln 3)</option>
+            <option value="3">Batch 4 (Libur Bln 4)</option>
+          </select>
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+            + Tambah
+          </button>
+        </form>
+
+        <!-- Search & Bulk Import -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="board-search" placeholder="Cari nama / posisi..." class="pl-8 pr-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg w-44 sm:w-52 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <button type="button" id="btn-open-bulk" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            Import Massal
+          </button>
+        </div>
+      </div>
+
+      <!-- Position Filter Chips -->
+      <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100" id="position-filter-bar"></div>
+    </div>
+
+    <!-- 4-Column Kanban Schedule Board -->
+    <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
+
+  </section>
+
+  <!-- TAB 2: MATRIX & BALANCE RECAP -->
+  <section id="view-matrix" class="hidden space-y-6">
+    <!-- 4-Month Rotation Pattern Table -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm print-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Matriks Rotasi 4 Bulan (3 Bulan Kerja, 1 Bulan Libur)</h2>
+          <p class="text-xs text-slate-500">Klik nama bulan pada tabel untuk melihat susunan staff bertugas vs libur di bulan tersebut.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span>Bertugas (Kerja)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300 stripe-libur inline-block border border-slate-400"></span>Libur Sebulan</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span>Kebutuhan Pengganti</span>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table id="rotation-matrix-table" class="w-full min-w-[600px] border-separate border-spacing-1.5 text-center text-xs sm:text-sm"></table>
+      </div>
+    </div>
+
+    <!-- Position Balance Table -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm print-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Rekap Keseimbangan Libur per Posisi</h2>
+          <p class="text-xs text-slate-500">Memastikan tiap posisi terbagi merata di 4 bulan agar operasional tidak kosong.</p>
+        </div>
+        <button type="button" id="btn-rebalance-from-matrix" class="no-print px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">
+          Ratakan Otomatis (Acak Ulang)
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table id="balance-table" class="w-full min-w-[580px] text-left border-collapse text-xs sm:text-sm"></table>
+      </div>
+    </div>
+
+    <!-- Selected Month Detail View -->
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 id="month-detail-title" class="text-base font-bold text-slate-900">Susunan Bulan</h2>
+        <div id="month-detail-pills" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+      <div id="month-detail-content" class="space-y-4"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: EMPLOYEE & POSITION MANAGER -->
+  <section id="view-employees" class="hidden space-y-4 no-print">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Daftar Karyawan &amp; Posisi</h2>
+          <p class="text-xs text-slate-500">Ubah nama, posisi, atau jadwal libur karyawan langsung dari tabel ini, atau import data baru.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="emp-table-search" placeholder="Cari karyawan..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <select id="emp-table-pos-filter" class="px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">Semua Posisi</option>
+          </select>
+          <button type="button" id="btn-open-bulk-2" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+            Paste / Import Data
+          </button>
+          <button type="button" id="btn-reset-default" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+            Reset Data Awal (47 Orang)
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full min-w-[650px] text-left border-collapse text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 font-semibold w-12 text-center">#</th>
+              <th class="py-2.5 px-3 font-semibold">Nama Karyawan (KHL)</th>
+              <th class="py-2.5 px-3 font-semibold">Posisi</th>
+              <th class="py-2.5 px-3 font-semibold">Jadwal Libur (Batch)</th>
+              <th class="py-2.5 px-3 font-semibold text-right w-24">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="employee-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Modal: Bulk Import -->
+<div id="bulk-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full p-5 space-y-4">
+    <div class="flex items-center justify-between">
+      <h3 class="text-base font-bold text-slate-900">Import Daftar Karyawan &amp; Posisi</h3>
+      <button type="button" id="btn-close-bulk" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <p class="text-xs text-slate-600">Masukkan daftar dengan format <code class="bg-slate-100 px-1.5 py-0.5 rounded font-semibold">NAMA KHL;POSISI</code> (atau pisah dengan koma/tab), satu orang per baris. Baris judul seperti <code class="bg-slate-100 px-1 rounded">NAMA KHL;POSISI</code> akan otomatis dilewati.</p>
+    <textarea id="bulk-textarea" rows="9" class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="WAHYUDI;Stock Keeper&#10;RIZQI ARMANSYAH;Checker"></textarea>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <input type="checkbox" id="bulk-replace" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+        <span>Ganti seluruh daftar saat ini (centang) / Tambahkan ke daftar (kosongkan)</span>
+      </label>
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" id="btn-cancel-bulk" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Batal</button>
+        <button type="button" id="btn-apply-bulk" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Import &amp; Bagi Rata</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirm Reset -->
+<div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs no-print">
+  <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+    <h3 class="text-base font-bold text-slate-900">Reset ke Data Awal (47 Karyawan)?</h3>
+    <p class="text-xs text-slate-600">Seluruh perubahan nama, posisi, dan perpindahan drag &amp; drop akan dikembalikan ke daftar 47 karyawan awal lalu dibagikan secara acak merata.</p>
+    <div class="flex justify-end gap-2">
+      <button type="button" id="btn-cancel-reset" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Batal</button>
+      <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Ya, Reset Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'rotasi_staff_khl_v2';
+
+  const DEFAULT_RAW_DATA = [
+    ['WAHYUDI', 'Stock Keeper'],
+    ['DADANG', 'Stock Keeper'],
+    ['ANGGI', 'Stock Keeper'],
+    ['FARID', 'Stock Keeper'],
+    ['Faroq Hamdani', 'Stock Keeper'],
+    ['M Afif', 'Stock Keeper'],
+    ['Mahmud Efendi', 'Stock Keeper'],
+    ['Falah', 'Stock Keeper'],
+    ['Muza Firmansyah', 'Stock Keeper'],
+    ['RIZQI ARMANSYAH', 'Checker'],
+    ['DIDI IRAWAN', 'Checker'],
+    ['AINUN NAJIB', 'Checker'],
+    ['LITBARSKI / YESKI', 'Checker'],
+    ['Fani Hasan', 'Checker'],
+    ['M. Syahru Ramadhan', 'Checker'],
+    ['Rahmadan Febri', 'Checker'],
+    ['Rijas Bima SM', 'Checker'],
+    ['HEKSA ABDUL AZIS', 'Bongkar Muat'],
+    ['M Dicky Firmansyah', 'Bongkar Muat'],
+    ['Dimas Bagus Tejo Laksmono', 'Bongkar Muat'],
+    ['Slamet Ryanto', 'Bongkar Muat'],
+    ['Khoiri Abdullah', 'Bongkar Muat'],
+    ['Ergo', 'Bongkar Muat'],
+    ['Agung Supriyadi', 'Bongkar Muat'],
+    ['Eka Manda', 'Bongkar Muat'],
+    ['M. ADI SAPUTRA', 'Bongkar Muat'],
+    ['Dendi Pratama Putra', 'Bongkar Muat'],
+    ['Dava Putra Ferdiansyah', 'Bongkar Muat'],
+    ['AINUN DAFIN', 'Bongkar Muat'],
+    ['Lintar', 'Operator Fotocopy'],
+    ['Lutfi', 'Team Kalmar (Crani)'],
+    ['Krisna', 'Team Kalmar (Crani)'],
+    ['Rizal', 'Team Kalmar (Crani)'],
+    ['Ade Dwi', 'Team Kalmar (Crani)'],
+    ['Ulil', 'Team AF'],
+    ['Boby', 'Team AF'],
+    ['Nurdin', 'Team AF'],
+    ['Afid', 'Team AF'],
+    ['Robby Ghanendra Putra', 'Team AF'],
+    ['ARYA SINANDUNG', 'Admin'],
+    ['MUHAMMAD PRIYANTO', 'Admin'],
+    ['FARAH MAURIZIAH H', 'Admin'],
+    ['LISA AMANDA PUTRI', 'Admin'],
+    ['LIA PARAMITASARI', 'Gate Keeper'],
+    ['AMAR SYARIFUDDIN', 'Gate Keeper'],
+    ['Richo Febrian Dwi Setiawan', 'Kebersihan'],
+    ['Doni', 'Kebersihan']
+  ];
+
+  // Consistent color palette per position
+  const POSITION_PALETTE = {
+    'Stock Keeper': { bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-200', dot: 'bg-blue-500' },
+    'Checker': { bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-200', dot: 'bg-emerald-500' },
+    'Bongkar Muat': { bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-200', dot: 'bg-amber-500' },
+    'Operator Fotocopy': { bg: 'bg-fuchsia-100', text: 'text-fuchsia-800', border: 'border-fuchsia-200', dot: 'bg-fuchsia-500' },
+    'Team Kalmar (Crani)': { bg: 'bg-orange-100', text: 'text-orange-800', border: 'border-orange-200', dot: 'bg-orange-500' },
+    'Team AF': { bg: 'bg-cyan-100', text: 'text-cyan-800', border: 'border-cyan-200', dot: 'bg-cyan-500' },
+    'Admin': { bg: 'bg-violet-100', text: 'text-violet-800', border: 'border-violet-200', dot: 'bg-violet-500' },
+    'Gate Keeper': { bg: 'bg-rose-100', text: 'text-rose-800', border: 'border-rose-200', dot: 'bg-rose-500' },
+    'Kebersihan': { bg: 'bg-teal-100', text: 'text-teal-800', border: 'border-teal-200', dot: 'bg-teal-500' }
+  };
+
+  const FALLBACK_COLORS = [
+    { bg: 'bg-indigo-100', text: 'text-indigo-800', border: 'border-indigo-200', dot: 'bg-indigo-500' },
+    { bg: 'bg-pink-100', text: 'text-pink-800', border: 'border-pink-200', dot: 'bg-pink-500' },
+    { bg: 'bg-lime-100', text: 'text-lime-800', border: 'border-lime-200', dot: 'bg-lime-500' },
+    { bg: 'bg-sky-100', text: 'text-sky-800', border: 'border-sky-200', dot: 'bg-sky-500' }
+  ];
+
+  function getPosColor(pos) {
+    if (POSITION_PALETTE[pos]) return POSITION_PALETTE[pos];
+    let hash = 0;
+    for (let i = 0; i < pos.length; i++) hash = ((hash << 5) - hash) + pos.charCodeAt(i);
+    return FALLBACK_COLORS[Math.abs(hash) % FALLBACK_COLORS.length];
+  }
+
+  let state = {
+    employees: [],
+    startMonth: '2027-01',
+    targetPerMonth: 50,
+    activeTab: 'board',
+    activeMonthDetail: 0,
+    filterPos: 'ALL',
+    boardSearch: '',
+    empTableSearch: '',
+    empTablePos: 'ALL',
+    history: []
+  };
+
+  let nextId = 1;
+  let draggedEmpId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Stratified balanced randomization:
+  // 1. Groups employees by position and shuffles each group.
+  // 2. Assigns floor(k/4) to each of the 4 batches.
+  // 3. Assigns remainders to whichever batches currently have the lowest total headcount (ties broken randomly).
+  function distributeEvenly(employees) {
+    const byPos = new Map();
+    employees.forEach(emp => {
+      if (!byPos.has(emp.position)) byPos.set(emp.position, []);
+      byPos.get(emp.position).push(emp);
+    });
+
+    const batchCounts = [0, 0, 0, 0];
+    // Sort positions descending by size so larger groups fill evenly first, then remainders balance total headcount
+    const posEntries = Array.from(byPos.entries()).sort((a, b) => b[1].length - a[1].length);
+
+    posEntries.forEach(([, list]) => {
+      const shuffled = shuffle(list);
+      const base = Math.floor(shuffled.length / 4);
+      const rem = shuffled.length % 4;
+      let idx = 0;
+
+      for (let b = 0; b < 4; b++) {
+        for (let c = 0; c < base; c++) {
+          shuffled[idx].batch = b;
+          batchCounts[b]++;
+          idx++;
+        }
+      }
+
+      if (rem > 0) {
+        // Pick `rem` batches with smallest current batchCounts (prefer Jan-Feb then Mar-Apr on ties so 50 -> 13,13,12,12)
+        const order = [0, 1, 2, 3].sort((a, b) => (batchCounts[a] - batchCounts[b]) || (a - b));
+        for (let r = 0; r < rem; r++) {
+          const targetBatch = order[r];
+          shuffled[idx].batch = targetBatch;
+          batchCounts[targetBatch]++;
+          idx++;
+        }
+      }
+    });
+  }
+
+  function pickBestBatchForNewEmployee(position) {
+    const posCounts = [0, 0, 0, 0];
+    const totalCounts = [0, 0, 0, 0];
+    state.employees.forEach(e => {
+      totalCounts[e.batch]++;
+      if (e.position === position) posCounts[e.batch]++;
+    });
+    const order = [0, 1, 2, 3].sort((a, b) => {
+      if (posCounts[a] !== posCounts[b]) return posCounts[a] - posCounts[b];
+      return totalCounts[a] - totalCounts[b];
+    });
+    return order[0];
+  }
+
+  function getMonthLabel(offset, short = false) {
+    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
+    const d = new Date(y, (m || 1) - 1 + offset, 1);
+    return d.toLocaleDateString('id-ID', { month: short ? 'short' : 'long', year: 'numeric' });
+  }
+
+  function getMonthNameOnly(offset) {
+    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
+    const d = new Date(y, (m || 1) - 1 + offset, 1);
+    return d.toLocaleDateString('id-ID', { month: 'short' });
+  }
+
+  function getAllPositions() {
+    const set = new Set(state.employees.map(e => e.position));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+  }
+
+  function pushHistory() {
+    state.history.push(state.employees.map(e => ({ ...e })));
+    if (state.history.length > 30) state.history.shift();
+    $('btn-undo').disabled = state.history.length === 0;
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        employees: state.employees,
+        startMonth: state.startMonth,
+        targetPerMonth: state.targetPerMonth
+      }));
+    } catch (_) {}
+  }
+
+  function loadInitialState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.employees) && parsed.employees.length > 0) {
+          state.employees = parsed.employees.map((e, i) => ({
+            id: e.id || (i + 1),
+            name: String(e.name || '').trim(),
+            position: String(e.position || 'Lainnya').trim(),
+            batch: Number.isInteger(e.batch) && e.batch >= 0 && e.batch <= 3 ? e.batch : (i % 4)
+          }));
+          nextId = Math.max(...state.employees.map(e => e.id), 0) + 1;
+          if (parsed.startMonth) state.startMonth = parsed.startMonth;
+          if (Number(parsed.targetPerMonth) > 0) state.targetPerMonth = Number(parsed.targetPerMonth);
+          $('start-month').value = state.startMonth;
+          $('target-per-month').value = state.targetPerMonth;
+          return;
+        }
+      }
+    } catch (_) {}
+    initDefaultData();
+  }
+
+  function initDefaultData() {
+    nextId = 1;
+    state.employees = DEFAULT_RAW_DATA.map(([name, position]) => ({
+      id: nextId++,
+      name,
+      position,
+      batch: 0
+    }));
+    distributeEvenly(state.employees);
+    state.startMonth = '2027-01';
+    $('start-month').value = state.startMonth;
+    saveState();
+  }
+
+  function showToast(msg, type = 'info') {
+    const container = $('toast-container');
+    const el = document.createElement('div');
+    const colors = {
+      info: 'bg-slate-900 text-white',
+      success: 'bg-emerald-600 text-white',
+      warn: 'bg-amber-600 text-white'
+    };
+    el.className = `pointer-events-auto px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    requestAnimationFrame(() => {
+      el.classList.remove('translate-y-2', 'opacity-0');
+    });
+    setTimeout(() => {
+      el.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => el.remove(), 300);
+    }, 2600);
+  }
+
+  function computeBalanceStatus() {
+    const positions = getAllPositions();
+    let unevenPositions = [];
+    positions.forEach(pos => {
+      const counts = [0, 0, 0, 0];
+      state.employees.forEach(e => {
+        if (e.position === pos) counts[e.batch]++;
+      });
+      const min = Math.min(...counts);
+      const max = Math.max(...counts);
+      if (max - min > 1) {
+        unevenPositions.push({ pos, min, max, counts });
+      }
+    });
+    const totals = [0, 0, 0, 0];
+    state.employees.forEach(e => totals[e.batch]++);
+    const totalSpread = Math.max(...totals) - Math.min(...totals);
+    return { unevenPositions, totals, totalSpread };
+  }
+
+  function getMonthHeadcount(monthIndex) {
+    const totalOld = state.employees.length;
+    const offOld = state.employees.filter(e => e.batch === monthIndex).length;
+    const activeOld = totalOld - offOld;
+    const target = Math.max(1, Number(state.targetPerMonth) || 50);
+    const newNeeded = Math.max(0, target - activeOld);
+    const totalWorking = activeOld + newNeeded;
+    return { totalOld, offOld, activeOld, newNeeded, target, totalWorking };
+  }
+
+  function renderKPIs() {
+    const total = state.employees.length;
+    const target = Math.max(1, Number(state.targetPerMonth) || 50);
+    const positions = getAllPositions();
+    const { unevenPositions, totals, totalSpread } = computeBalanceStatus();
+    const monthly = [0, 1, 2, 3].map(i => getMonthHeadcount(i));
+    const newCounts = monthly.map(m => m.newNeeded);
+    const minNew = Math.min(...newCounts);
+    const maxNew = Math.max(...newCounts);
+    const activeMin = Math.min(...monthly.map(m => m.activeOld));
+    const activeMax = Math.max(...monthly.map(m => m.activeOld));
+
+    $('kpi-total').textContent = total;
+    $('kpi-positions').textContent = `${positions.length} posisi terdaftar`;
+    $('kpi-active-avg').textContent = target;
+    $('kpi-active-sub').textContent = `Lama aktif ${activeMin === activeMax ? activeMin : `${activeMin}–${activeMax}`} + baru ${minNew === maxNew ? minNew : `${minNew}–${maxNew}`}`;
+    $('kpi-off-range').textContent = minNew === maxNew ? `${minNew}` : `${minNew}–${maxNew}`;
+    $('kpi-new-breakdown').textContent = `${getMonthNameOnly(0)}–${getMonthNameOnly(1)}: ${newCounts[0]}/${newCounts[1]} • ${getMonthNameOnly(2)}–${getMonthNameOnly(3)}: ${newCounts[2]}/${newCounts[3]}`;
+    $('tab-emp-count').textContent = total;
+
+    // Show helper banner when total KHL < target (e.g. 47 vs 50)
+    const gapBanner = $('target-gap-banner');
+    const gap = target - total;
+    if (gap > 0) {
+      gapBanner.classList.remove('hidden');
+      $('target-gap-text').innerHTML = `<strong>Info Target ${target} Orang/Bulan:</strong> Saat ini terdaftar <strong>${total} KHL</strong> (selisih ${gap} dari ${target}), sehingga agar tiap bulan pas ${target} orang, dibutuhkan <strong>${newCounts.join(', ')}</strong> orang baru (${getMonthNameOnly(0)}–${getMonthNameOnly(3)}). Jika Anda menambahkan <strong>${gap} slot/nama KHL</strong> lagi hingga genap ${target} orang, kebutuhan orang baru otomatis menjadi <strong>13 (Jan–Feb) &amp; 12 (Mar–Apr)</strong>.`;
+      $('btn-fill-to-target').textContent = `+ Genapkan Jadi ${target} KHL (+${gap} Slot)`;
+    } else {
+      gapBanner.classList.add('hidden');
+    }
+
+    const badge = $('kpi-balance-badge');
+    const desc = $('kpi-balance-desc');
+    if (unevenPositions.length === 0 && totalSpread <= 1) {
+      badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      badge.textContent = 'Merata Optimal';
+      desc.textContent = 'Selisih tiap posisi & total ≤ 1 orang';
+    } else if (unevenPositions.length === 0) {
+      badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+      badge.textContent = 'Posisi Merata';
+      desc.textContent = `Selisih total antar batch ${totalSpread} orang`;
+    } else {
+      badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      badge.textContent = `${unevenPositions.length} Posisi Kurang Rata`;
+      desc.textContent = `Cek: ${unevenPositions.slice(0, 2).map(u => u.pos).join(', ')}${unevenPositions.length > 2 ? '…' : ''}`;
+    }
+
+    $('print-subtitle').textContent = `Periode: ${getMonthLabel(0)} – ${getMonthLabel(3)} • Total ${total} karyawan (${positions.length} posisi)`;
+  }
+
+  function renderPositionFiltersAndDatalist() {
+    const positions = getAllPositions();
+    const datalist = $('position-datalist');
+    datalist.innerHTML = positions.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+
+    // Quick batch select labels
+    const quickBatch = $('quick-batch');
+    const currentVal = quickBatch.value;
+    quickBatch.innerHTML = `
+      <option value="auto">Auto (Paling Seimbang)</option>
+      ${[0, 1, 2, 3].map(i => `<option value="${i}">Batch ${i + 1} (Libur ${getMonthNameOnly(i)})</option>`).join('')}
+    `;
+    quickBatch.value = currentVal || 'auto';
+
+    // Employee table position filter
+    const empPosSelect = $('emp-table-pos-filter');
+    empPosSelect.innerHTML = `<option value="ALL">Semua Posisi (${state.employees.length})</option>` +
+      positions.map(p => {
+        const cnt = state.employees.filter(e => e.position === p).length;
+        return `<option value="${escapeHtml(p)}">${escapeHtml(p)} (${cnt})</option>`;
+      }).join('');
+    empPosSelect.value = positions.includes(state.empTablePos) ? state.empTablePos : 'ALL';
+
+    // Board filter chips
+    if (state.filterPos !== 'ALL' && !positions.includes(state.filterPos)) {
+      state.filterPos = 'ALL';
+    }
+    const bar = $('position-filter-bar');
+    const allBtn = `
+      <button type="button" data-pos-filter="ALL" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+        state.filterPos === 'ALL'
+          ? 'bg-slate-900 text-white border-slate-900'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+      }">Semua (${state.employees.length})</button>
+    `;
+    const posBtns = positions.map(p => {
+      const cnt = state.employees.filter(e => e.position === p).length;
+      const c = getPosColor(p);
+      const active = state.filterPos === p;
+      return `
+        <button type="button" data-pos-filter="${escapeHtml(p)}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition ${
+          active
+            ? `${c.bg} ${c.text} ${c.border} ring-2 ring-offset-1 ring-slate-400`
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        }">
+          <span class="w-2 h-2 rounded-full ${c.dot}"></span>
+          <span>${escapeHtml(p)}</span>
+          <span class="opacity-70">(${cnt})</span>
+        </button>
+      `;
+    }).join('');
+    bar.innerHTML = `<span class="text-[11px] font-semibold text-slate-400 uppercase mr-1">Filter Posisi:</span>` + allBtn + posBtns;
+  }
+
+  function renderKanbanBoard() {
+    const board = $('kanban-board');
+    const search = state.boardSearch.trim().toLowerCase();
+    const posFilter = state.filterPos;
+
+    const batchAccent = [
+      { header: 'bg-blue-600', light: 'bg-blue-50 text-blue-800 border-blue-200' },
+      { header: 'bg-indigo-600', light: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+      { header: 'bg-emerald-600', light: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      { header: 'bg-amber-600', light: 'bg-amber-50 text-amber-800 border-amber-200' }
+    ];
+
+    board.innerHTML = [0, 1, 2, 3].map(b => {
+      const allInBatch = state.employees.filter(e => e.batch === b);
+      // Sort cards inside column by position then name so positions stay neatly grouped
+      const visibleInBatch = allInBatch
+        .filter(e => {
+          if (posFilter !== 'ALL' && e.position !== posFilter) return false;
+          if (search && !e.name.toLowerCase().includes(search) && !e.position.toLowerCase().includes(search)) return false;
+          return true;
+        })
+        .sort((a, bEmp) => a.position.localeCompare(bEmp.position, 'id') || a.name.localeCompare(bEmp.name, 'id'));
+
+      // Working months text (3 months work, 1 month off)
+      const workMonths = [0, 1, 2, 3].filter(m => m !== b).map(m => getMonthNameOnly(m)).join(', ');
+
+      // Per-position summary pills inside this batch
+      const posMap = new Map();
+      allInBatch.forEach(e => posMap.set(e.position, (posMap.get(e.position) || 0) + 1));
+      const posSummaryHtml = Array.from(posMap.entries())
+        .sort((aPair, bPair) => bPair[1] - aPair[1])
+        .map(([p, cnt]) => {
+          const c = getPosColor(p);
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.bg} ${c.text}">${escapeHtml(p)}: ${cnt}</span>`;
+        }).join('');
+
+      const cardsHtml = visibleInBatch.length === 0
+        ? `<div class="text-center py-8 px-3 text-xs text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
+            ${allInBatch.length === 0 ? 'Belum ada karyawan di batch ini.<br>Seret kartu ke sini.' : 'Tidak ada karyawan yang cocok dengan filter.'}
+          </div>`
+        : visibleInBatch.map(emp => {
+            const c = getPosColor(emp.position);
+            return `
+              <div class="drag-card group bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md rounded-xl p-2.5 flex items-start gap-2"
+                   draggable="true" data-emp-id="${emp.id}">
+                <div class="mt-0.5 text-slate-300 group-hover:text-blue-500 shrink-0 no-print" title="Seret untuk pindah jadwal">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                  </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs sm:text-[13px] font-bold text-slate-800 leading-snug break-words">${escapeHtml(emp.name)}</div>
+                  <div class="mt-1 flex items-center justify-between gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${c.bg} ${c.text} ${c.border}">
+                      <span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>
+                      ${escapeHtml(emp.position)}
+                    </span>
+                    <select data-move-emp="${emp.id}" aria-label="Pindah jadwal ${escapeHtml(emp.name)}" class="no-print text-[10px] font-medium text-slate-500 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer" title="Pindah cepat ke bulan lain">
+                      ${[0, 1, 2, 3].map(m => `<option value="${m}" ${m === emp.batch ? 'selected' : ''}>${getMonthNameOnly(m)}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <div class="drop-zone bg-slate-50/90 rounded-2xl border-2 border-slate-200 flex flex-col overflow-hidden shadow-sm print-break-avoid"
+             data-batch-zone="${b}">
+          <div class="${batchAccent[b].header} text-white px-3.5 py-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider opacity-90">Batch ${b + 1} • Libur Sebulan</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/20 text-xs font-extrabold">${allInBatch.length} org</span>
+            </div>
+            <div class="text-base font-extrabold mt-0.5">${escapeHtml(getMonthLabel(b))}</div>
+            <div class="text-[11px] opacity-90 mt-0.5">Kerja 3 bln: ${escapeHtml(workMonths)}</div>
+          </div>
+
+          <div class="px-3 py-2 bg-white border-b border-slate-200 flex flex-wrap gap-1">
+            ${posSummaryHtml || '<span class="text-[10px] text-slate-400">Kosong</span>'}
+          </div>
+
+          <div class="p-2.5 space-y-2 min-h-[240px] max-h-[58vh] overflow-y-auto custom-scroll flex-1">
+            ${cardsHtml}
+          </div>
+
+          <div class="px-3 py-2.5 bg-amber-50 border-t border-amber-200 text-[11px] flex items-center justify-between gap-2">
+            <div class="text-amber-950 leading-tight">
+              <div><span class="font-bold text-blue-800">${getMonthHeadcount(b).activeOld}</span> lama aktif + <span class="font-bold text-amber-700">${getMonthHeadcount(b).newNeeded}</span> orang baru</div>
+              <div class="text-[10px] text-amber-800/90">Ganti Batch ${b + 1} (${allInBatch.length} libur)</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-amber-500 text-amber-950 font-extrabold text-xs shrink-0">= ${getMonthHeadcount(b).totalWorking} org</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderMatrixView() {
+    const idx = [0, 1, 2, 3];
+    const batchLists = idx.map(b => state.employees.filter(e => e.batch === b));
+    const total = state.employees.length;
+
+    // 1. Rotation Matrix Table
+    let html = `<thead><tr><th class="p-2 text-left bg-slate-50 rounded-lg text-slate-700">Tim / Batch</th>` +
+      idx.map(i => `
+        <th class="p-1">
+          <button type="button" data-month-select="${i}" class="w-full px-2.5 py-2 rounded-lg font-bold border-2 transition cursor-pointer ${
+            i === state.activeMonthDetail
+              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+              : 'bg-white text-slate-800 border-slate-200 hover:border-slate-400'
+          }">${escapeHtml(getMonthLabel(i))}</button>
+        </th>
+      `).join('') + `</tr></thead><tbody>`;
+
+    batchLists.forEach((list, k) => {
+      html += `<tr>
+        <th class="p-2.5 text-left bg-slate-50 rounded-lg border border-slate-200">
+          <div class="font-bold text-slate-900">Batch ${k + 1}</div>
+          <div class="text-[11px] font-medium text-slate-500">${list.length} karyawan</div>
+        </th>` +
+        idx.map(i => i === k
+          ? `<td class="p-2.5 rounded-lg stripe-libur border border-slate-300 text-slate-700 font-bold">Libur (${list.length})</td>`
+          : `<td class="p-2.5 rounded-lg bg-blue-600 text-white font-semibold">Bertugas (${list.length})</td>`
+        ).join('') + `</tr>`;
+    });
+
+    html += `<tr>
+      <th class="p-2.5 text-left bg-amber-50 rounded-lg border border-amber-200">
+        <div class="font-bold text-amber-900">Tim Baru (Pengganti)</div>
+        <div class="text-[11px] font-medium text-amber-700">Tambahan agar pas ${Math.max(1, Number(state.targetPerMonth) || 50)} org</div>
+      </th>` +
+      idx.map(i => {
+        const hc = getMonthHeadcount(i);
+        return `<td class="p-2 rounded-lg bg-amber-500 text-amber-950 font-bold">
+          <div>+${hc.newNeeded} orang baru</div>
+          <div class="text-[11px] font-semibold opacity-90">Ganti Batch ${i + 1} (${hc.offOld} libur)</div>
+        </td>`;
+      }).join('') + `</tr>
+      <tr>
+      <th class="p-2.5 text-left bg-slate-900 text-white rounded-lg">
+        <div class="font-bold">Total Bertugas / Bulan</div>
+        <div class="text-[11px] font-medium text-slate-300">Staff Lama + Tim Baru</div>
+      </th>` +
+      idx.map(i => {
+        const hc = getMonthHeadcount(i);
+        return `<td class="p-2 rounded-lg bg-slate-800 text-white font-extrabold">
+          <div>${hc.totalWorking} orang</div>
+          <div class="text-[11px] font-normal text-slate-300">${hc.activeOld} lama + ${hc.newNeeded} baru</div>
+        </td>`;
+      }).join('') + `</tr></tbody>`;
+
+    $('rotation-matrix-table').innerHTML = html;
+
+    // 2. Balance per Position Table
+    const positions = getAllPositions();
+    let bHtml = `
+      <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+        <tr>
+          <th class="py-2.5 px-3 font-semibold">Posisi</th>
+          <th class="py-2.5 px-3 font-semibold text-center">Total</th>
+          ${idx.map(i => `<th class="py-2.5 px-3 font-semibold text-center">Libur ${escapeHtml(getMonthNameOnly(i))}</th>`).join('')}
+          <th class="py-2.5 px-3 font-semibold text-center">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+    `;
+
+    positions.forEach(pos => {
+      const counts = idx.map(b => state.employees.filter(e => e.position === pos && e.batch === b).length);
+      const sum = counts.reduce((a, b) => a + b, 0);
+      const diff = Math.max(...counts) - Math.min(...counts);
+      const c = getPosColor(pos);
+      const ok = diff <= 1;
+      bHtml += `
+        <tr class="hover:bg-slate-50/70">
+          <td class="py-2 px-3 font-semibold text-slate-800">
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs border ${c.bg} ${c.text} ${c.border}">
+              <span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>${escapeHtml(pos)}
+            </span>
+          </td>
+          <td class="py-2 px-3 text-center font-bold text-slate-900">${sum}</td>
+          ${counts.map(cnt => `<td class="py-2 px-3 text-center font-semibold ${cnt === 0 && sum >= 4 ? 'text-rose-600 bg-rose-50/60' : 'text-slate-700'}">${cnt}</td>`).join('')}
+          <td class="py-2 px-3 text-center">
+            ${ok
+              ? '<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Merata</span>'
+              : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Selisih ${diff}</span>`
+            }
+          </td>
+        </tr>
+      `;
+    });
+
+    const colTotals = idx.map(b => batchLists[b].length);
+    bHtml += `
+      <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-200">
+        <td class="py-2.5 px-3">TOTAL KESELURUHAN</td>
+        <td class="py-2.5 px-3 text-center">${total}</td>
+        ${colTotals.map(t => `<td class="py-2.5 px-3 text-center">${t}</td>`).join('')}
+        <td class="py-2.5 px-3 text-center text-xs">${Math.max(...colTotals) - Math.min(...colTotals) <= 1 ? 'Seimbang' : 'Cek Total'}</td>
+      </tr></tbody>
+    `;
+    $('balance-table').innerHTML = bHtml;
+
+    // 3. Selected Month Detail
+    const m = state.activeMonthDetail;
+    const offList = batchLists[m];
+    const onList = state.employees.filter(e => e.batch !== m);
+
+    const hcM = getMonthHeadcount(m);
+    $('month-detail-title').textContent = `Susunan Detail — ${getMonthLabel(m)}`;
+    $('month-detail-pills').innerHTML = `
+      <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 font-bold">Staff Lama Aktif: ${hcM.activeOld} org</span>
+      <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">Tambahan Baru: ${hcM.newNeeded} org</span>
+      <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">Total Bertugas: ${hcM.totalWorking} org</span>
+      <span class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800 font-bold">Libur (Batch ${m + 1}): ${hcM.offOld} org</span>
+    `;
+
+    const renderGroupBox = (title, list, isOff) => {
+      const sorted = list.slice().sort((a, b) => a.position.localeCompare(b.position, 'id') || a.name.localeCompare(b.name, 'id'));
+      return `
+        <div class="rounded-xl border ${isOff ? 'border-slate-300 bg-slate-50/70' : 'border-blue-200 bg-blue-50/30'} p-3.5">
+          <h3 class="text-xs sm:text-sm font-bold ${isOff ? 'text-slate-700' : 'text-blue-900'} mb-2.5">${escapeHtml(title)} (${sorted.length} orang)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+            ${sorted.map(e => {
+              const c = getPosColor(e.position);
+              return `
+                <div class="rounded-lg p-2 border ${isOff ? 'bg-white border-slate-200 stripe-libur' : 'bg-white border-blue-100'} shadow-2xs">
+                  <div class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(e.name)}">${escapeHtml(e.name)}</div>
+                  <div class="mt-1">
+                    <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${c.bg} ${c.text}">${escapeHtml(e.position)}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    };
+
+    const newStaffSlots = Array.from({ length: hcM.newNeeded }, (_, k) => {
+      const refEmp = offList[k];
+      return {
+        name: `Tambahan Baru ${String(k + 1).padStart(2, '0')}`,
+        position: refEmp ? `Pengganti ${refEmp.position}` : 'Pengisi Slot Target 50'
+      };
+    });
+    const newStaffBox = hcM.newNeeded > 0 ? `
+      <div class="rounded-xl border border-amber-300 bg-amber-50/70 p-3.5">
+        <h3 class="text-xs sm:text-sm font-bold text-amber-950 mb-2.5">Tim Tambahan Baru Bulan ${escapeHtml(getMonthLabel(m))} (${hcM.newNeeded} orang — menggenapkan total bertugas jadi ${hcM.totalWorking} orang)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+          ${newStaffSlots.map(slot => `
+            <div class="rounded-lg p-2 border bg-white border-amber-200 shadow-2xs">
+              <div class="text-xs font-bold text-amber-950 truncate">${escapeHtml(slot.name)}</div>
+              <div class="mt-1">
+                <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-900 truncate max-w-full">${escapeHtml(slot.position)}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    $('month-detail-content').innerHTML =
+      newStaffBox +
+      renderGroupBox(`Batch ${m + 1} — Sedang Libur Bulan ${getMonthLabel(m)}`, offList, true) +
+      renderGroupBox(`Staff Lama Bertugas Bulan ${getMonthLabel(m)} (Batch ${idx.filter(i => i !== m).map(i => i + 1).join(', ')})`, onList, false);
+  }
+
+  function renderEmployeeTable() {
+    const search = state.empTableSearch.trim().toLowerCase();
+    const posFilter = state.empTablePos;
+    const filtered = state.employees
+      .filter(e => {
+        if (posFilter !== 'ALL' && e.position !== posFilter) return false;
+        if (search && !e.name.toLowerCase().includes(search) && !e.position.toLowerCase().includes(search)) return false;
+        return true;
+      })
+      .sort((a, b) => a.position.localeCompare(b.position, 'id') || a.name.localeCompare(b.name, 'id'));
+
+    const tbody = $('employee-table-body');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Tidak ada karyawan ditemukan.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((emp, i) => `
+      <tr class="hover:bg-slate-50/80">
+        <td class="py-2 px-3 text-center text-slate-400 font-medium">${i + 1}</td>
+        <td class="py-2 px-3">
+          <input type="text" data-edit-name="${emp.id}" value="${escapeHtml(emp.name)}" class="w-full px-2 py-1 text-xs sm:text-sm font-semibold text-slate-800 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-200 focus:border-blue-500 rounded-md focus:outline-none">
+        </td>
+        <td class="py-2 px-3">
+          <input type="text" list="position-datalist" data-edit-pos="${emp.id}" value="${escapeHtml(emp.position)}" class="w-full px-2 py-1 text-xs sm:text-sm text-slate-700 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-200 focus:border-blue-500 rounded-md focus:outline-none">
+        </td>
+        <td class="py-2 px-3">
+          <select data-edit-batch="${emp.id}" class="px-2 py-1 text-xs font-semibold border border-slate-200 rounded-md bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500">
+            ${[0, 1, 2, 3].map(b => `<option value="${b}" ${b === emp.batch ? 'selected' : ''}>Batch ${b + 1} — Libur ${escapeHtml(getMonthNameOnly(b))}</option>`).join('')}
+          </select>
+        </td>
+        <td class="py-2 px-3 text-right">
+          <button type="button" data-delete-emp="${emp.id}" class="px-2 py-1 rounded-md text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Hapus</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderAll() {
+    renderKPIs();
+    renderPositionFiltersAndDatalist();
+    renderKanbanBoard();
+    renderMatrixView();
+    renderEmployeeTable();
+    $('btn-undo').disabled = state.history.length === 0;
+  }
+
+  function moveEmployeeToBatch(empId, targetBatch) {
+    const emp = state.employees.find(e => e.id === empId);
+    if (!emp || emp.batch === targetBatch) return;
+    pushHistory();
+    const oldMonth = getMonthNameOnly(emp.batch);
+    emp.batch = targetBatch;
+    saveState();
+    renderAll();
+    showToast(`${emp.name} dipindah: Libur ${oldMonth} → ${getMonthNameOnly(targetBatch)}`, 'info');
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      const isActive = btn.dataset.tab === tab;
+      btn.className = isActive
+        ? 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm'
+        : 'tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+    });
+    $('view-board').classList.toggle('hidden', tab !== 'board');
+    $('view-matrix').classList.toggle('hidden', tab !== 'matrix');
+    $('view-employees').classList.toggle('hidden', tab !== 'employees');
+  }
+
+  function exportCSV() {
+    const headers = ['NO', 'NAMA KHL', 'POSISI', 'BATCH', 'BULAN LIBUR', 'BULAN KERJA (3 BULAN)'];
+    const rows = state.employees
+      .slice()
+      .sort((a, b) => a.batch - b.batch || a.position.localeCompare(b.position, 'id') || a.name.localeCompare(b.name, 'id'))
+      .map((e, i) => {
+        const offMonth = getMonthLabel(e.batch);
+        const workMonths = [0, 1, 2, 3].filter(m => m !== e.batch).map(m => getMonthNameOnly(m)).join(', ');
+        return [i + 1, e.name, e.position, `Batch ${e.batch + 1}`, offMonth, workMonths]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`)
+          .join(';');
+      });
+    const csvContent = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `jadwal_rotasi_staff_${state.startMonth}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('File CSV jadwal rotasi berhasil diunduh.', 'success');
+  }
+
+  // ---- Event Listeners ----
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Start month picker
+  $('start-month').addEventListener('change', e => {
+    state.startMonth = e.target.value || '2027-01';
+    saveState();
+    renderAll();
+  });
+
+  // Target per month input
+  $('target-per-month').addEventListener('input', e => {
+    const val = Math.max(1, parseInt(e.target.value, 10) || 50);
+    state.targetPerMonth = val;
+    saveState();
+    renderAll();
+  });
+
+  // Fill remaining slots to reach target (e.g. 47 -> 50 so Jan-Feb=13, Mar-Apr=12)
+  $('btn-fill-to-target').addEventListener('click', () => {
+    const target = Math.max(1, Number(state.targetPerMonth) || 50);
+    const gap = target - state.employees.length;
+    if (gap <= 0) return;
+    pushHistory();
+    for (let i = 1; i <= gap; i++) {
+      state.employees.push({
+        id: nextId++,
+        name: `KHL Tambahan ${String(i).padStart(2, '0')} (Belum Diisi)`,
+        position: 'Cadangan / TBD',
+        batch: 0
+      });
+    }
+    distributeEvenly(state.employees);
+    saveState();
+    renderAll();
+    showToast(`Ditambahkan ${gap} slot KHL hingga genap ${target} orang (Jan–Feb: 13 baru, Mar–Apr: 12 baru).`, 'success');
+  });
+
+  // Randomize evenly
+  function handleRandomize() {
+    pushHistory();
+    distributeEvenly(state.employees);
+    saveState();
+    renderAll();
+    showToast('Jadwal berhasil diacak & dibagi rata per posisi!', 'success');
+  }
+  $('btn-randomize').addEventListener('click', handleRandomize);
+  $('btn-rebalance-from-matrix').addEventListener('click', handleRandomize);
+
+  // Undo
+  $('btn-undo').addEventListener('click', () => {
+    if (state.history.length === 0) return;
+    state.employees = state.history.pop();
+    saveState();
+    renderAll();
+    showToast('Perubahan terakhir dibatalkan.', 'info');
+  });
+
+  // Export & Print
+  $('btn-export-csv').addEventListener('click', exportCSV);
+  $('btn-print').addEventListener('click', () => window.print());
+
+  // Quick Add Employee
+  $('quick-add-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('quick-name').value.trim().replace(/^-\s*/, '');
+    const position = $('quick-pos').value.trim();
+    const batchSel = $('quick-batch').value;
+    if (!name || !position) return;
+
+    pushHistory();
+    const batch = batchSel === 'auto' ? pickBestBatchForNewEmployee(position) : Number(batchSel);
+    state.employees.push({ id: nextId++, name, position, batch });
+    saveState();
+    $('quick-name').value = '';
+    $('quick-name').focus();
+    renderAll();
+    showToast(`${name} (${position}) masuk Batch ${batch + 1} — Libur ${getMonthNameOnly(batch)}`, 'success');
+  });
+
+  // Board search & position filter chips
+  $('board-search').addEventListener('input', e => {
+    state.boardSearch = e.target.value;
+    renderKanbanBoard();
+  });
+
+  $('position-filter-bar').addEventListener('click', e => {
+    const btn = e.target.closest('[data-pos-filter]');
+    if (!btn) return;
+    state.filterPos = btn.dataset.posFilter;
+    renderPositionFiltersAndDatalist();
+    renderKanbanBoard();
+  });
+
+  // Drag & Drop + Quick Move Dropdown inside Kanban Board
+  const kanbanBoard = $('kanban-board');
+
+  kanbanBoard.addEventListener('dragstart', e => {
+    const card = e.target.closest('.drag-card');
+    if (!card) return;
+    draggedEmpId = Number(card.dataset.empId);
+    card.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(draggedEmpId));
+  });
+
+  kanbanBoard.addEventListener('dragend', e => {
+    const card = e.target.closest('.drag-card');
+    if (card) card.classList.remove('dragging');
+    document.querySelectorAll('.drop-zone.drag-over').forEach(z => z.classList.remove('drag-over'));
+    draggedEmpId = null;
+  });
+
+  kanbanBoard.addEventListener('dragover', e => {
+    const zone = e.target.closest('.drop-zone');
+    if (!zone) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!zone.classList.contains('drag-over')) {
+      document.querySelectorAll('.drop-zone.drag-over').forEach(z => z.classList.remove('drag-over'));
+      zone.classList.add('drag-over');
+    }
+  });
+
+  kanbanBoard.addEventListener('dragleave', e => {
+    const zone = e.target.closest('.drop-zone');
+    if (!zone) return;
+    if (!zone.contains(e.relatedTarget)) {
+      zone.classList.remove('drag-over');
+    }
+  });
+
+  kanbanBoard.addEventListener('drop', e => {
+    const zone = e.target.closest('.drop-zone');
+    if (!zone) return;
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const rawId = e.dataTransfer.getData('text/plain');
+    const empId = draggedEmpId || Number(rawId);
+    const targetBatch = Number(zone.dataset.batchZone);
+    if (empId && Number.isInteger(targetBatch)) {
+      moveEmployeeToBatch(empId, targetBatch);
+    }
+  });
+
+  kanbanBoard.addEventListener('change', e => {
+    const sel = e.target.closest('[data-move-emp]');
+    if (!sel) return;
+    moveEmployeeToBatch(Number(sel.dataset.moveEmp), Number(sel.value));
+  });
+
+  // Matrix month selector
+  $('rotation-matrix-table').addEventListener('click', e => {
+    const btn = e.target.closest('[data-month-select]');
+    if (!btn) return;
+    state.activeMonthDetail = Number(btn.dataset.monthSelect);
+    renderMatrixView();
+  });
+
+  // Employee manager table events
+  $('emp-table-search').addEventListener('input', e => {
+    state.empTableSearch = e.target.value;
+    renderEmployeeTable();
+  });
+
+  $('emp-table-pos-filter').addEventListener('change', e => {
+    state.empTablePos = e.target.value;
+    renderEmployeeTable();
+  });
+
+  $('employee-table-body').addEventListener('change', e => {
+    const nameInput = e.target.closest('[data-edit-name]');
+    const posInput = e.target.closest('[data-edit-pos]');
+    const batchSel = e.target.closest('[data-edit-batch]');
+
+    if (nameInput) {
+      const emp = state.employees.find(x => x.id === Number(nameInput.dataset.editName));
+      const val = nameInput.value.trim();
+      if (emp && val) {
+        pushHistory();
+        emp.name = val;
+        saveState();
+        renderAll();
+        showToast('Nama karyawan diperbarui.', 'info');
+      }
+    } else if (posInput) {
+      const emp = state.employees.find(x => x.id === Number(posInput.dataset.editPos));
+      const val = posInput.value.trim();
+      if (emp && val) {
+        pushHistory();
+        emp.position = val;
+        saveState();
+        renderAll();
+        showToast(`Posisi ${emp.name} diubah ke ${val}.`, 'info');
+      }
+    } else if (batchSel) {
+      moveEmployeeToBatch(Number(batchSel.dataset.editBatch), Number(batchSel.value));
+    }
+  });
+
+  $('employee-table-body').addEventListener('click', e => {
+    const delBtn = e.target.closest('[data-delete-emp]');
+    if (!delBtn) return;
+    const id = Number(delBtn.dataset.deleteEmp);
+    const emp = state.employees.find(x => x.id === id);
+    if (!emp) return;
+    pushHistory();
+    state.employees = state.employees.filter(x => x.id !== id);
+    saveState();
+    renderAll();
+    showToast(`${emp.name} dihapus dari daftar.`, 'warn');
+  });
+
+  // Bulk Import Modal
+  function openBulkModal() {
+    $('bulk-textarea').value = state.employees.map(e => `${e.name};${e.position}`).join('\n');
+    $('bulk-modal').classList.remove('hidden');
+    $('bulk-modal').classList.add('flex');
+  }
+  function closeBulkModal() {
+    $('bulk-modal').classList.add('hidden');
+    $('bulk-modal').classList.remove('flex');
+  }
+  $('btn-open-bulk').addEventListener('click', openBulkModal);
+  $('btn-open-bulk-2').addEventListener('click', openBulkModal);
+  $('btn-close-bulk').addEventListener('click', closeBulkModal);
+  $('btn-cancel-bulk').addEventListener('click', closeBulkModal);
+
+  $('btn-apply-bulk').addEventListener('click', () => {
+    const lines = $('bulk-textarea').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const parsed = [];
+    lines.forEach(line => {
+      // Skip header line
+      if (/^nama(\s+khl)?\s*[;,\t]\s*posisi$/i.test(line)) return;
+      const parts = line.split(/[;\t,]/).map(s => s.trim());
+      if (parts.length >= 2) {
+        const name = parts[0].replace(/^-\s*/, '').trim();
+        const position = parts.slice(1).join(' ').trim();
+        if (name && position) parsed.push({ name, position });
+      }
+    });
+
+    if (parsed.length === 0) {
+      showToast('Format tidak terbaca. Gunakan NAMA;POSISI per baris.', 'warn');
+      return;
+    }
+
+    pushHistory();
+    const replaceAll = $('bulk-replace').checked;
+    if (replaceAll) {
+      state.employees = parsed.map(p => ({ id: nextId++, name: p.name, position: p.position, batch: 0 }));
+      distributeEvenly(state.employees);
+    } else {
+      parsed.forEach(p => {
+        const batch = pickBestBatchForNewEmployee(p.position);
+        state.employees.push({ id: nextId++, name: p.name, position: p.position, batch });
+      });
+    }
+    saveState();
+    closeBulkModal();
+    renderAll();
+    showToast(`${parsed.length} karyawan berhasil diimport & dibagi rata!`, 'success');
+  });
+
+  // Reset Modal
+  $('btn-reset-default').addEventListener('click', () => {
+    $('reset-modal').classList.remove('hidden');
+    $('reset-modal').classList.add('flex');
+  });
+  $('btn-cancel-reset').addEventListener('click', () => {
+    $('reset-modal').classList.add('hidden');
+    $('reset-modal').classList.remove('flex');
+  });
+  $('btn-confirm-reset').addEventListener('click', () => {
+    pushHistory();
+    initDefaultData();
+    $('reset-modal').classList.add('hidden');
+    $('reset-modal').classList.remove('flex');
+    renderAll();
+    showToast('Data dikembalikan ke 47 karyawan awal & dibagi rata.', 'success');
+  });
+
+  // Initialize
+  loadInitialState();
+  renderAll();
+})();
+</script>
+</body>
+</html>
