@@ -396,6 +396,11 @@
 (() => {
   const STORAGE_KEY = 'rotasi_staff_khl_v2';
 
+  // ===== SINKRONISASI ONLINE =====
+  const URL_API = ''; // https://script.google.com/macros/s/AKfycbzQikVB0Svzwj7piGez00ywmdF4kE_y0zKZakYCDtn84f6D7aT8m1Aeyq_6gEWcz28r/exec
+  const KUNCI_KEY = 'rotasi_kunci';
+  let versi = 0, siap = false, kotor = false, mengirim = false;
+
   const DEFAULT_RAW_DATA = [
     ['WAHYUDI', 'Stock Keeper'],
     ['DADANG', 'Stock Keeper'],
@@ -589,6 +594,11 @@
   }
 
   function saveState() {
+    if (URL_API && siap) { kotor = true; setTimeout(kirim, 0); }
+    simpanLokal();
+  }
+
+  function simpanLokal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         employees: state.employees,
@@ -596,6 +606,90 @@
         targetPerMonth: state.targetPerMonth
       }));
     } catch (_) {}
+  }
+
+  function dataKini() {
+    return { employees: state.employees, startMonth: state.startMonth, targetPerMonth: state.targetPerMonth };
+  }
+
+  async function ambil() {
+    const res = await fetch(URL_API + '?t=' + Date.now());
+    return res.json();
+  }
+
+  function terapkan(r) {
+    versi = r.versi;
+    const d = r.data;
+    if (!d || !Array.isArray(d.employees)) return;
+    if (JSON.stringify(d) === JSON.stringify(dataKini())) return;
+    state.employees = d.employees;
+    state.startMonth = d.startMonth || state.startMonth;
+    state.targetPerMonth = d.targetPerMonth || state.targetPerMonth;
+    state.history = []; // agar Undo tidak menimpa perubahan orang lain
+    nextId = Math.max(0, ...state.employees.map(e => e.id)) + 1;
+    $('start-month').value = state.startMonth;
+    $('target-per-month').value = state.targetPerMonth;
+    simpanLokal();
+    renderAll();
+  }
+
+  async function tarik() {
+    if (!URL_API || !siap || kotor || mengirim) return;
+    // jangan menimpa isian yang sedang diketik
+    if (document.activeElement && document.activeElement.closest('#employee-table-body')) return;
+    try {
+      const r = await ambil();
+      if (r.ok && !kotor && !mengirim && r.versi !== versi) terapkan(r);
+    } catch (_) {}
+  }
+
+  async function kirim() {
+    if (mengirim || !kotor) return;
+    mengirim = true;
+    let muatUlang = false;
+    try {
+      while (kotor) {
+        const kunci = localStorage.getItem(KUNCI_KEY) || prompt('Masukkan kunci untuk menyimpan perubahan:');
+        if (!kunci) { kotor = false; muatUlang = true; break; }
+        kotor = false;
+        const res = await fetch(URL_API, { method: 'POST', body: JSON.stringify({ kunci, versi, data: dataKini() }) });
+        const r = await res.json();
+        if (r.ok) {
+          versi = r.versi;
+          localStorage.setItem(KUNCI_KEY, kunci);
+          showToast('Tersimpan online.', 'success');
+        } else {
+          if (r.error === 'KUNCI') localStorage.removeItem(KUNCI_KEY);
+          showToast(r.error === 'KUNCI' ? 'Kunci salah, perubahan dibatalkan.' : 'Data baru diubah perangkat lain. Ulangi perubahan Anda.', 'warn');
+          kotor = false;
+          muatUlang = true;
+        }
+      }
+    } catch (_) {
+      kotor = true;
+      showToast('Gagal menyimpan online, akan dicoba lagi.', 'warn');
+    }
+    mengirim = false;
+    if (muatUlang) {
+      try { const r = await ambil(); if (r.ok) terapkan(r); } catch (_) {}
+    }
+  }
+
+  async function mulaiSinkron() {
+    if (!URL_API) return;
+    try {
+      const r = await ambil();
+      if (!r.ok) throw new Error();
+      terapkan(r);
+      siap = true;
+      if (!r.data && confirm('Data online masih kosong. Unggah data dari perangkat ini?')) saveState();
+    } catch (_) {
+      showToast('Tidak bisa terhubung ke data online.', 'warn');
+      setTimeout(mulaiSinkron, 10000);
+      return;
+    }
+    setInterval(() => { kotor ? kirim() : tarik(); }, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tarik(); });
   }
 
   function loadInitialState() {
@@ -1444,6 +1538,7 @@
   // Initialize
   loadInitialState();
   renderAll();
+  mulaiSinkron();
 })();
 </script>
 </body>
