@@ -397,7 +397,7 @@
   const STORAGE_KEY = 'rotasi_staff_khl_v2';
 
   // ===== SINKRONISASI ONLINE =====
-  const URL_API = ''; // https://script.google.com/macros/s/AKfycbzQikVB0Svzwj7piGez00ywmdF4kE_y0zKZakYCDtn84f6D7aT8m1Aeyq_6gEWcz28r/exec
+  const URL_ = 'https://script.google.com/macros/s/AKfycbzQikVB0Svzwj7piGez00ywmdF4kE_y0zKZakYCDtn84f6D7aT8m1Aeyq_6gEWcz28r/exec'; // 
   const KUNCI_KEY = 'rotasi_kunci';
   let versi = 0, siap = false, kotor = false, mengirim = false;
 
@@ -594,7 +594,7 @@
   }
 
   function saveState() {
-    if (URL_API && siap) { kotor = true; setTimeout(kirim, 0); }
+    if (URL_ && siap) { kotor = true; setTimeout(kirim, 0); }
     simpanLokal();
   }
 
