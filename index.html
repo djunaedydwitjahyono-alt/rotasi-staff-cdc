@@ -518,6 +518,16 @@
   // 1. Groups employees by position and shuffles each group.
   // 2. Assigns floor(k/4) to each of the 4 batches.
   // 3. Assigns remainders to whichever batches currently have the lowest total headcount (ties broken randomly).
+  function aturTetap(list, tukar) {
+    const emp = list.find(e => e.name.trim().toLowerCase() === 'lisa amanda putri');
+    if (!emp || emp.batch === 3) return;
+    if (tukar) {
+      const lain = list.find(e => e !== emp && e.position === emp.position && e.batch === 3);
+      if (lain) lain.batch = emp.batch;
+    }
+    emp.batch = 3;
+  }
+
   function distributeEvenly(employees) {
     const byPos = new Map();
     employees.forEach(emp => {
@@ -554,6 +564,7 @@
         }
       }
     });
+    aturTetap(employees, true);
   }
 
   function pickBestBatchForNewEmployee(position) {
@@ -594,6 +605,7 @@
   }
 
   function saveState() {
+    aturTetap(state.employees);
     if (URL_API && siap) { kotor = true; setTimeout(kirim, 0); }
     simpanLokal();
   }
@@ -1192,6 +1204,7 @@
   }
 
   function renderAll() {
+    aturTetap(state.employees);
     renderKPIs();
     renderPositionFiltersAndDatalist();
     renderKanbanBoard();
