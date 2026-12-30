@@ -239,10 +239,10 @@
           <datalist id="position-datalist"></datalist>
           <select id="quick-batch" class="px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="auto">Auto (Paling Seimbang)</option>
-            <option value="0">Batch 1 (Libur Bln 1)</option>
-            <option value="1">Batch 2 (Libur Bln 2)</option>
-            <option value="2">Batch 3 (Libur Bln 3)</option>
-            <option value="3">Batch 4 (Libur Bln 4)</option>
+            <option value="0">Batch 1 (Libur Januari)</option>
+            <option value="1">Batch 2 (Libur Februari)</option>
+            <option value="2">Batch 3 (Libur Maret)</option>
+            <option value="3">Batch 4 (Libur April)</option>
           </select>
           <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
             + Tambah
@@ -343,10 +343,10 @@
         <input type="text" id="manual-pos" list="position-datalist" placeholder="Posisi" aria-label="Posisi" required class="w-44 px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
         <select id="manual-batch" aria-label="Jadwal libur" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
           <option value="auto">Otomatis (batch paling sedikit)</option>
-          <option value="0">Batch 1 (Libur Bln 1)</option>
-          <option value="1">Batch 2 (Libur Bln 2)</option>
-          <option value="2">Batch 3 (Libur Bln 3)</option>
-          <option value="3">Batch 4 (Libur Bln 4)</option>
+          <option value="0">Batch 1 (Libur Januari)</option>
+          <option value="1">Batch 2 (Libur Februari)</option>
+          <option value="2">Batch 3 (Libur Maret)</option>
+          <option value="3">Batch 4 (Libur April)</option>
         </select>
         <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">Simpan karyawan</button>
       </div>
@@ -617,14 +617,14 @@
   }
 
   function getMonthLabel(offset, short = false) {
-    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
-    const d = new Date(y, (m || 1) - 1 + offset, 1);
+    const y = Number((state.startMonth || '2027-01').split('-')[0]);
+    const d = new Date(y, offset, 1); // offset 0 = Januari
     return d.toLocaleDateString('id-ID', { month: short ? 'short' : 'long', year: 'numeric' });
   }
 
   function getMonthNameOnly(offset) {
-    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
-    const d = new Date(y, (m || 1) - 1 + offset, 1);
+    const y = Number((state.startMonth || '2027-01').split('-')[0]);
+    const d = new Date(y, offset, 1); // offset 0 = Januari
     return d.toLocaleDateString('id-ID', { month: 'short' });
   }
 
@@ -1243,14 +1243,15 @@
   let calOffset = 0, calDay = null;
 
   function buildSchedule(offset) {
-    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
-    const first = new Date(y, m - 1 + offset, 1);
+    const y = Number((state.startMonth || '2027-01').split('-')[0]);
+    const first = new Date(y, offset, 1);
     const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     const open = [];
     for (let d = 1; d <= length; d++) {
       if (new Date(first.getFullYear(), first.getMonth(), d).getDay() !== 0) open.push(d);
     }
-    const offBatch = offset % 4;
+    const bulan = first.getMonth();
+    const offBatch = bulan < 4 ? bulan : -1; // hanya Januari-April
     const days = {}, total = {}, perPos = {};
     open.forEach(d => { days[d] = []; total[d] = 0; });
     state.employees.filter(e => e.batch !== offBatch).sort((a, b) => a.id - b.id).forEach((emp, n) => {
@@ -1268,7 +1269,7 @@
     const { first, length, days, offBatch } = buildSchedule(calOffset);
     if (!calDay || !days[calDay]) calDay = Number(Object.keys(days)[0]);
     $('cal-title').textContent = 'Jadwal ' + getMonthLabel(calOffset);
-    $('cal-info').textContent = `20 hari kerja per orang, Minggu libur. Batch ${offBatch + 1} libur sebulan penuh. Klik tanggal untuk melihat nama.`;
+    $('cal-info').textContent = `20 hari kerja per orang, Minggu libur. ${offBatch < 0 ? 'Semua batch bertugas.' : `Batch ${offBatch + 1} libur sebulan penuh.`} Klik tanggal untuk melihat nama.`;
     document.querySelector('[data-cal-step="-1"]').disabled = calOffset === 0;
 
     let html = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
@@ -1285,7 +1286,7 @@
     const ids = new Set(duty.map(e => e.id));
     const names = list => list.map(e => `<li>${escapeHtml(e.name)} <span class="text-slate-500">(${escapeHtml(e.position)})</span></li>`).join('');
     $('cal-detail').innerHTML = `<h3 class="text-sm font-bold text-slate-900">Tanggal ${calDay}: ${duty.length} orang bertugas</h3>
-      <div class="grid sm:grid-cols-3 gap-3">` + [0, 1, 2, 3].filter(b => b !== offBatch).map(b => {
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">` + [0, 1, 2, 3].filter(b => b !== offBatch).map(b => {
         const on = duty.filter(e => e.batch === b);
         const off = state.employees.filter(e => e.batch === b && !ids.has(e.id));
         return `<div><div class="font-bold mb-1">Batch ${b + 1}: ${on.length} masuk</div><ul class="space-y-0.5">${names(on)}</ul>
