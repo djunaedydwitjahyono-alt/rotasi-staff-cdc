@@ -207,6 +207,9 @@
       <button type="button" data-tab="matrix" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
         Matriks 4 Bulan &amp; Rekap Posisi
       </button>
+      <button type="button" data-tab="calendar" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+        Kalender Kerja
+      </button>
       <button type="button" data-tab="employees" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
         Input &amp; Kelola Karyawan (<span id="tab-emp-count">47</span>)
       </button>
@@ -316,6 +319,21 @@
   </section>
 
   <!-- TAB 3: EMPLOYEE & POSITION MANAGER -->
+  <section id="view-calendar" class="hidden space-y-3">
+    <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="cal-title" class="text-base font-bold text-slate-900"></h2>
+        <div class="flex gap-2 no-print">
+          <button type="button" data-cal-step="-1" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Bulan sebelumnya</button>
+          <button type="button" data-cal-step="1" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Bulan berikutnya</button>
+        </div>
+      </div>
+      <p id="cal-info" class="text-xs text-slate-500"></p>
+      <div id="cal-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+    </div>
+    <div id="cal-detail" class="bg-white border border-slate-200 rounded-xl p-4 text-xs space-y-3"></div>
+  </section>
+
   <section id="view-employees" class="hidden space-y-4 no-print">
     <form id="manual-add-form" class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
       <h2 class="text-sm font-bold text-slate-900">Tambah karyawan manual</h2>
@@ -1220,6 +1238,70 @@
     `).join('');
   }
 
+  // Kalender: tiap karyawan bertugas 20 hari (Senin-Sabtu). Batch tidak diubah.
+  const HARI_KERJA = 20;
+  let calOffset = 0, calDay = null;
+
+  function buildSchedule(offset) {
+    const [y, m] = (state.startMonth || '2027-01').split('-').map(Number);
+    const first = new Date(y, m - 1 + offset, 1);
+    const length = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const open = [];
+    for (let d = 1; d <= length; d++) {
+      if (new Date(first.getFullYear(), first.getMonth(), d).getDay() !== 0) open.push(d);
+    }
+    const offBatch = offset % 4;
+    const days = {}, total = {}, perPos = {};
+    open.forEach(d => { days[d] = []; total[d] = 0; });
+    state.employees.filter(e => e.batch !== offBatch).sort((a, b) => a.id - b.id).forEach((emp, n) => {
+      const pc = perPos[emp.position] || (perPos[emp.position] = {});
+      const rank = d => (open.indexOf(d) + n * 7) % open.length; // pemecah seri, tanpa acak
+      open.slice()
+        .sort((a, b) => ((pc[a] || 0) - (pc[b] || 0)) || (total[a] - total[b]) || (rank(a) - rank(b)))
+        .slice(0, HARI_KERJA)
+        .forEach(d => { days[d].push(emp); total[d]++; pc[d] = (pc[d] || 0) + 1; });
+    });
+    return { first, length, days, offBatch };
+  }
+
+  function renderCalendar() {
+    const { first, length, days, offBatch } = buildSchedule(calOffset);
+    if (!calDay || !days[calDay]) calDay = Number(Object.keys(days)[0]);
+    $('cal-title').textContent = 'Jadwal ' + getMonthLabel(calOffset);
+    $('cal-info').textContent = `20 hari kerja per orang, Minggu libur. Batch ${offBatch + 1} libur sebulan penuh. Klik tanggal untuk melihat nama.`;
+    document.querySelector('[data-cal-step="-1"]').disabled = calOffset === 0;
+
+    let html = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+      .map((h, i) => `<div class="py-1 font-bold ${i === 6 ? 'text-rose-600' : 'text-slate-600'}">${h}</div>`).join('');
+    html += '<div></div>'.repeat((first.getDay() + 6) % 7);
+    for (let d = 1; d <= length; d++) {
+      html += days[d]
+        ? `<button type="button" data-cal-day="${d}" aria-pressed="${d === calDay}" class="min-h-[60px] rounded-lg border p-1 ${d === calDay ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-800 border-slate-200 hover:border-blue-400'}"><div class="font-bold">${d}</div><div>${days[d].length} org</div></button>`
+        : `<div class="min-h-[60px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 p-1"><div class="font-bold">${d}</div><div>Libur</div></div>`;
+    }
+    $('cal-grid').innerHTML = html;
+
+    const duty = days[calDay] || [];
+    const ids = new Set(duty.map(e => e.id));
+    const names = list => list.map(e => `<li>${escapeHtml(e.name)} <span class="text-slate-500">(${escapeHtml(e.position)})</span></li>`).join('');
+    $('cal-detail').innerHTML = `<h3 class="text-sm font-bold text-slate-900">Tanggal ${calDay}: ${duty.length} orang bertugas</h3>
+      <div class="grid sm:grid-cols-3 gap-3">` + [0, 1, 2, 3].filter(b => b !== offBatch).map(b => {
+        const on = duty.filter(e => e.batch === b);
+        const off = state.employees.filter(e => e.batch === b && !ids.has(e.id));
+        return `<div><div class="font-bold mb-1">Batch ${b + 1}: ${on.length} masuk</div><ul class="space-y-0.5">${names(on)}</ul>
+          <div class="font-bold text-rose-700 mt-2 mb-1">Libur hari ini: ${off.length}</div><ul class="space-y-0.5">${names(off)}</ul></div>`;
+      }).join('') + '</div>';
+  }
+
+  $('view-calendar').addEventListener('click', e => {
+    const step = e.target.closest('[data-cal-step]');
+    const day = e.target.closest('[data-cal-day]');
+    if (step) { calOffset = Math.max(0, calOffset + Number(step.dataset.calStep)); calDay = null; }
+    else if (day) calDay = Number(day.dataset.calDay);
+    else return;
+    renderCalendar();
+  });
+
   function renderAll() {
     aturTetap(state.employees);
     renderKPIs();
@@ -1227,6 +1309,7 @@
     renderKanbanBoard();
     renderMatrixView();
     renderEmployeeTable();
+    renderCalendar();
     $('btn-undo').disabled = state.history.length === 0;
   }
 
@@ -1251,6 +1334,7 @@
     });
     $('view-board').classList.toggle('hidden', tab !== 'board');
     $('view-matrix').classList.toggle('hidden', tab !== 'matrix');
+    $('view-calendar').classList.toggle('hidden', tab !== 'calendar');
     $('view-employees').classList.toggle('hidden', tab !== 'employees');
   }
 
