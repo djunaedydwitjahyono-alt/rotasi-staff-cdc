@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard Rotasi Libur Staff (3 Bulan Kerja, 1 Bulan Libur)</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{textColor:{slate:{400:'#140807',500:'#140807',600:'#140807',700:'#140807',800:'#140807',900:'#140807',950:'#140807'},blue:{500:'#6b001b',600:'#6b001b',700:'#6b001b',800:'#6b001b',900:'#6b001b',950:'#6b001b'},rose:{500:'#9b0000',600:'#9b0000',700:'#9b0000',800:'#9b0000',900:'#9b0000',950:'#9b0000'},amber:{500:'#7a4b00',600:'#7a4b00',700:'#7a4b00',800:'#7a4b00',900:'#7a4b00',950:'#7a4b00'},emerald:{500:'#283000',600:'#283000',700:'#283000',800:'#283000',900:'#283000',950:'#283000'},indigo:{500:'#3f0d33',600:'#3f0d33',700:'#3f0d33',800:'#3f0d33',900:'#3f0d33',950:'#3f0d33'}},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif']},colors:{white:'#fffaf0',slate:{50:'#faf3e6',100:'#f3e8d3',200:'#e5d3b8',300:'#d2b99a',400:'#a88b76',500:'#85665a',600:'#6b4a42',700:'#563730',800:'#432622',900:'#331a18',950:'#210f0e'},blue:{50:'#fbeef0',100:'#f5dbe0',200:'#e9b8c1',300:'#d88a99',400:'#bd5a70',500:'#9d334d',600:'#800020',700:'#6b001b',800:'#580a1f',900:'#450a1a',950:'#2b0510'},indigo:{50:'#f8eef5',100:'#efdaea',200:'#dfb6d5',300:'#c98bb9',400:'#ad619b',500:'#8f4480',600:'#763368',700:'#612956',800:'#4e2346',900:'#3f1e39',950:'#260f22'},violet:{50:'#f8eef5',100:'#efdaea',200:'#dfb6d5',300:'#c98bb9',400:'#ad619b',500:'#8f4480',600:'#763368',700:'#612956',800:'#4e2346',900:'#3f1e39',950:'#260f22'},fuchsia:{50:'#f8eef5',100:'#efdaea',200:'#dfb6d5',300:'#c98bb9',400:'#ad619b',500:'#8f4480',600:'#763368',700:'#612956',800:'#4e2346',900:'#3f1e39',950:'#260f22'},purple:{50:'#f8eef5',100:'#efdaea',200:'#dfb6d5',300:'#c98bb9',400:'#ad619b',500:'#8f4480',600:'#763368',700:'#612956',800:'#4e2346',900:'#3f1e39',950:'#260f22'},emerald:{50:'#f4f5e6',100:'#e8ebcb',200:'#d3d89c',300:'#b6be68',400:'#98a243',500:'#7b852f',600:'#606923',700:'#4b521f',800:'#3d421e',900:'#34391d',950:'#1b1e0c'},teal:{50:'#f4f5e6',100:'#e8ebcb',200:'#d3d89c',300:'#b6be68',400:'#98a243',500:'#7b852f',600:'#606923',700:'#4b521f',800:'#3d421e',900:'#34391d',950:'#1b1e0c'},cyan:{50:'#f4f5e6',100:'#e8ebcb',200:'#d3d89c',300:'#b6be68',400:'#98a243',500:'#7b852f',600:'#606923',700:'#4b521f',800:'#3d421e',900:'#34391d',950:'#1b1e0c'},amber:{50:'#fdf5dc',100:'#fae9b4',200:'#f4d479',300:'#ebba44',400:'#dfa022',500:'#c48416',600:'#a36610',700:'#824b11',800:'#6c3d15',900:'#5b3316',950:'#341a08'},orange:{50:'#fcefe8',100:'#f9dccd',200:'#f2b79a',300:'#e98d66',400:'#dc6a40',500:'#c65129',600:'#a83f20',700:'#89321d',800:'#6f2c1e',900:'#5c271c',950:'#32110c'},rose:{50:'#fcefe8',100:'#f9dccd',200:'#f2b79a',300:'#e98d66',400:'#dc6a40',500:'#c65129',600:'#a83f20',700:'#89321d',800:'#6f2c1e',900:'#5c271c',950:'#32110c'},pink:{50:'#fcefe8',100:'#f9dccd',200:'#f2b79a',300:'#e98d66',400:'#dc6a40',500:'#c65129',600:'#a83f20',700:'#89321d',800:'#6f2c1e',900:'#5c271c',950:'#32110c'},sky:{50:'#fbeef0',100:'#f5dbe0',200:'#e9b8c1',300:'#d88a99',400:'#bd5a70',500:'#9d334d',600:'#800020',700:'#6b001b',800:'#580a1f',900:'#450a1a',950:'#2b0510'}}}}};
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #f1f5f9;
-    color: #0f172a;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f3e6cf;
+    color: #140807;
+    font-weight: 600;
   }
   .drag-card {
     cursor: grab;
@@ -31,9 +35,9 @@
     transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   }
   .drop-zone.drag-over {
-    background-color: #eff6ff !important;
-    border-color: #2563eb !important;
-    box-shadow: inset 0 0 0 2px #3b82f6;
+    background-color: #f5dbe0 !important;
+    border-color: #800020 !important;
+    box-shadow: inset 0 0 0 2px #9d334d;
   }
   .stripe-libur {
     background-image: repeating-linear-gradient(
@@ -52,12 +56,27 @@
     background: transparent;
   }
   .custom-scroll::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #bd5a70;
     border-radius: 9999px;
   }
   .custom-scroll::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: #800020;
   }
+  @media screen {
+    header { background: #6b001b !important; border-color: #dfa022 !important; border-bottom-width: 4px !important; }
+    header .w-10.h-10 { background: #dfa022 !important; color: #450a1a !important; }
+    header h1 { color: #fffaf0 !important; }
+    header h1 + p { color: #f5dbe0 !important; }
+    #cal-grid > div:nth-child(-n+7) { background: #800020; color: #fffaf0; border-radius: 8px; }
+    #cal-grid button[aria-pressed="false"] { background: #f5dbe0; border-color: #d88a99; color: #580a1f; }
+  }
+  .emp-card { display: flex; align-items: center; gap: 10px; padding: 10px; background: #fffaf0; border: 1px solid #e5d3b8; border-left: 5px solid #800020; border-radius: 6px 18px 18px 6px; box-shadow: 0 3px 0 #e9b8c1; }
+  .emp-card:hover { border-color: #9d334d; box-shadow: 0 5px 0 #d88a99; }
+  .emp-avatar { width: 38px; height: 38px; flex: none; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px #dfa022; }
+  main section.grid.grid-cols-2 > div, section.grid.grid-cols-2 > div { border-radius: 20px 6px 20px 6px; border-color: #e9b8c1; border-top: 5px solid #800020; }
+  section.grid.grid-cols-2 > div:nth-child(even) { border-top-color: #c48416; }
+  input::placeholder, textarea::placeholder { color: #563730; opacity: 1; }
+  .opacity-90 { opacity: 1; }
   @media print {
     body {
       background: #ffffff !important;
@@ -331,7 +350,14 @@
       <p id="cal-info" class="text-xs text-slate-500"></p>
       <div id="cal-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
     </div>
+    <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      <label for="cal-search" class="block text-sm font-bold text-slate-900">Cari jadwal masuk per nama</label>
+      <input type="search" id="cal-search" placeholder="Ketik nama karyawan..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+      <div id="cal-result" class="space-y-3 text-xs" aria-live="polite"></div>
+    </div>
     <div id="cal-detail" class="bg-white border border-slate-200 rounded-xl p-4 text-xs space-y-3"></div>
+    <h2 class="text-base font-bold text-slate-900 pt-2">Rincian masuk per tanggal</h2>
+    <div id="cal-list" class="grid md:grid-cols-2 gap-3 items-start"></div>
   </section>
 
   <section id="view-employees" class="hidden space-y-4 no-print">
@@ -974,15 +1000,10 @@
         : visibleInBatch.map(emp => {
             const c = getPosColor(emp.position);
             return `
-              <div class="drag-card group bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md rounded-xl p-2.5 flex items-start gap-2"
-                   draggable="true" data-emp-id="${emp.id}">
-                <div class="mt-0.5 text-slate-300 group-hover:text-blue-500 shrink-0 no-print" title="Seret untuk pindah jadwal">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
-                  </svg>
-                </div>
+              <div class="drag-card emp-card group" draggable="true" data-emp-id="${emp.id}">
+                <div class="emp-avatar ${c.bg} ${c.text}" title="Seret untuk pindah jadwal" aria-hidden="true">${escapeHtml(emp.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</div>
                 <div class="min-w-0 flex-1">
-                  <div class="text-xs sm:text-[13px] font-bold text-slate-800 leading-snug break-words">${escapeHtml(emp.name)}</div>
+                  <div class="text-[13px] font-bold text-slate-800 leading-snug break-words">${escapeHtml(emp.name)}</div>
                   <div class="mt-1 flex items-center justify-between gap-1.5">
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${c.bg} ${c.text} ${c.border}">
                       <span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>
@@ -1265,6 +1286,24 @@
     return { first, length, days, offBatch };
   }
 
+  function renderCariNama() {
+    const q = $('cal-search').value.trim().toLowerCase();
+    const box = $('cal-result');
+    if (!q) { box.innerHTML = ''; return; }
+    const { first, days, offBatch } = buildSchedule(calOffset);
+    const found = state.employees.filter(e => e.name.toLowerCase().includes(q));
+    box.innerHTML = found.length === 0 ? '<p>Nama tidak ditemukan. Coba ketik sebagian namanya.</p>' : found.map(emp => {
+      const masuk = Object.keys(days).map(Number).filter(d => days[d].some(e => e.id === emp.id));
+      const chips = masuk.map(d => `<span class="px-2 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold">${new Date(first.getFullYear(), first.getMonth(), d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`).join('');
+      return `<div class="border border-slate-200 rounded-lg p-3">
+        <div class="font-bold text-sm">${escapeHtml(emp.name)}</div>
+        <div class="mb-2">${escapeHtml(emp.position)}, Batch ${emp.batch + 1}</div>
+        <div class="font-bold mb-2">${emp.batch === offBatch ? 'Libur sebulan penuh di ' + escapeHtml(getMonthLabel(calOffset)) : `Masuk ${masuk.length} hari di ${escapeHtml(getMonthLabel(calOffset))}`}</div>
+        <div class="flex flex-wrap gap-1">${chips}</div></div>`;
+    }).join('');
+  }
+  $('cal-search').addEventListener('input', renderCariNama);
+
   function renderCalendar() {
     const { first, length, days, offBatch } = buildSchedule(calOffset);
     if (!calDay || !days[calDay]) calDay = Number(Object.keys(days)[0]);
@@ -1281,6 +1320,24 @@
         : `<div class="min-h-[60px] rounded-lg border border-rose-200 bg-rose-50 text-rose-700 p-1"><div class="font-bold">${d}</div><div>Libur</div></div>`;
     }
     $('cal-grid').innerHTML = html;
+
+    let list = '';
+    for (let d = 1; d <= length; d++) {
+      const tgl = new Date(first.getFullYear(), first.getMonth(), d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (!days[d]) {
+        list += `<div class="md:col-span-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">${tgl}: Libur</div>`;
+        continue;
+      }
+      const rows = days[d].slice()
+        .sort((a, b) => a.position.localeCompare(b.position, 'id') || a.name.localeCompare(b.name, 'id'))
+        .map((e, i) => `<tr class="border-t border-slate-200"><td class="px-2 py-1">${i + 1}</td><td class="px-2 py-1 font-bold">${escapeHtml(e.name)}</td><td class="px-2 py-1">${escapeHtml(e.position)}</td><td class="px-2 py-1 text-center">${e.batch + 1}</td></tr>`).join('');
+      list += `<div class="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+        <div class="px-3 py-2 bg-blue-600 text-white text-sm font-bold">${tgl} (${days[d].length} orang)</div>
+        <table class="w-full text-left text-xs"><thead class="bg-blue-100 text-blue-900"><tr><th class="px-2 py-1">No</th><th class="px-2 py-1">Nama</th><th class="px-2 py-1">Posisi</th><th class="px-2 py-1 text-center">Batch</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    $('cal-list').innerHTML = list;
+
+    renderCariNama();
 
     const duty = days[calDay] || [];
     const ids = new Set(duty.map(e => e.id));
