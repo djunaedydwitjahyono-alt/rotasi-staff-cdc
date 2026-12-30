@@ -317,6 +317,23 @@
 
   <!-- TAB 3: EMPLOYEE & POSITION MANAGER -->
   <section id="view-employees" class="hidden space-y-4 no-print">
+    <form id="manual-add-form" class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+      <h2 class="text-sm font-bold text-slate-900">Tambah karyawan manual</h2>
+      <p class="text-xs text-slate-500">Jadwal karyawan lain tidak diacak ulang.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="text" id="manual-name" placeholder="Nama karyawan" aria-label="Nama karyawan" required class="flex-1 min-w-[160px] px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <input type="text" id="manual-pos" list="position-datalist" placeholder="Posisi" aria-label="Posisi" required class="w-44 px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="manual-batch" aria-label="Jadwal libur" class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="auto">Otomatis (batch paling sedikit)</option>
+          <option value="0">Batch 1 (Libur Bln 1)</option>
+          <option value="1">Batch 2 (Libur Bln 2)</option>
+          <option value="2">Batch 3 (Libur Bln 3)</option>
+          <option value="3">Batch 4 (Libur Bln 4)</option>
+        </select>
+        <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">Simpan karyawan</button>
+      </div>
+    </form>
+
     <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
@@ -369,12 +386,12 @@
     <textarea id="bulk-textarea" rows="9" class="w-full p-3 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="WAHYUDI;Stock Keeper&#10;RIZQI ARMANSYAH;Checker"></textarea>
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
       <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-        <input type="checkbox" id="bulk-replace" checked class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+        <input type="checkbox" id="bulk-replace" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
         <span>Ganti seluruh daftar saat ini (centang) / Tambahkan ke daftar (kosongkan)</span>
       </label>
       <div class="flex items-center gap-2 ml-auto">
         <button type="button" id="btn-cancel-bulk" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Batal</button>
-        <button type="button" id="btn-apply-bulk" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Import &amp; Bagi Rata</button>
+        <button type="button" id="btn-apply-bulk" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Simpan daftar</button>
       </div>
     </div>
   </div>
@@ -1295,13 +1312,12 @@
         id: nextId++,
         name: `KHL Tambahan ${String(i).padStart(2, '0')} (Belum Diisi)`,
         position: 'Cadangan / TBD',
-        batch: 0
+        batch: pickBestBatchForNewEmployee('Cadangan / TBD')
       });
     }
-    distributeEvenly(state.employees);
     saveState();
     renderAll();
-    showToast(`Ditambahkan ${gap} slot KHL hingga genap ${target} orang (Jan–Feb: 13 baru, Mar–Apr: 12 baru).`, 'success');
+    showToast(`Ditambahkan ${gap} slot KHL hingga genap ${target} orang.`, 'success');
   });
 
   // Randomize evenly
@@ -1329,22 +1345,27 @@
   $('btn-print').addEventListener('click', () => window.print());
 
   // Quick Add Employee
-  $('quick-add-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const name = $('quick-name').value.trim().replace(/^-\s*/, '');
-    const position = $('quick-pos').value.trim();
-    const batchSel = $('quick-batch').value;
-    if (!name || !position) return;
+  function bindAddForm(prefix) {
+    $(prefix + '-add-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = $(prefix + '-name').value.trim().replace(/^-\s*/, '');
+      const position = $(prefix + '-pos').value.trim();
+      const batchSel = $(prefix + '-batch').value;
+      if (!name || !position) return;
 
-    pushHistory();
-    const batch = batchSel === 'auto' ? pickBestBatchForNewEmployee(position) : Number(batchSel);
-    state.employees.push({ id: nextId++, name, position, batch });
-    saveState();
-    $('quick-name').value = '';
-    $('quick-name').focus();
-    renderAll();
-    showToast(`${name} (${position}) masuk Batch ${batch + 1} — Libur ${getMonthNameOnly(batch)}`, 'success');
-  });
+      pushHistory();
+      const batch = batchSel === 'auto' ? pickBestBatchForNewEmployee(position) : Number(batchSel);
+      const emp = { id: nextId++, name, position, batch };
+      state.employees.push(emp);
+      saveState();
+      $(prefix + '-name').value = '';
+      $(prefix + '-name').focus();
+      renderAll();
+      showToast(`${name} (${position}) disimpan di Batch ${emp.batch + 1}, libur ${getMonthNameOnly(emp.batch)}`, 'success');
+    });
+  }
+  bindAddForm('quick');
+  bindAddForm('manual');
 
   // Board search & position filter chips
   $('board-search').addEventListener('input', e => {
@@ -1515,19 +1536,24 @@
 
     pushHistory();
     const replaceAll = $('bulk-replace').checked;
-    if (replaceAll) {
-      state.employees = parsed.map(p => ({ id: nextId++, name: p.name, position: p.position, batch: 0 }));
-      distributeEvenly(state.employees);
-    } else {
-      parsed.forEach(p => {
-        const batch = pickBestBatchForNewEmployee(p.position);
-        state.employees.push({ id: nextId++, name: p.name, position: p.position, batch });
-      });
-    }
+    // Karyawan lama tetap di batch-nya; hanya nama baru yang diberi batch
+    const lama = state.employees.slice();
+    if (replaceAll) state.employees = [];
+    const baru = [];
+    parsed.forEach(p => {
+      const i = lama.findIndex(e => e.name.trim().toLowerCase() === p.name.toLowerCase());
+      const cocok = i >= 0 ? lama.splice(i, 1)[0] : null;
+      if (cocok && replaceAll) state.employees.push({ ...cocok, name: p.name, position: p.position });
+      else baru.push(p);
+    });
+    baru.forEach(p => {
+      const batch = pickBestBatchForNewEmployee(p.position);
+      state.employees.push({ id: nextId++, name: p.name, position: p.position, batch });
+    });
     saveState();
     closeBulkModal();
     renderAll();
-    showToast(`${parsed.length} karyawan berhasil diimport & dibagi rata!`, 'success');
+    showToast(`${parsed.length} karyawan berhasil disimpan.`, 'success');
   });
 
   // Reset Modal
